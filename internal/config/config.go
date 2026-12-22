@@ -19,6 +19,27 @@ type Config struct {
 	FieldProvider string
 	CRDPBaseURL   string
 	CRDPPolicy    string
+
+	// CRDP transport security (used when CRDP serves HTTPS / mTLS).
+	//   CRDPCAFile            -> PEM CA bundle that signed CRDP's SERVER cert, so the app trusts CRDP.
+	//   CRDPClientCertFile    -> the app's CLIENT cert, presented to CRDP for mTLS.
+	//   CRDPClientKeyFile     -> private key for the client cert.
+	//   CRDPInsecureSkipVerify-> skip server cert verification (LOCAL DEBUG ONLY).
+	CRDPCAFile             string
+	CRDPClientCertFile     string
+	CRDPClientKeyFile      string
+	CRDPInsecureSkipVerify bool
+
+	// CRDPUsername is sent on /v1/reveal. CRDP decides the reveal format
+	// (plaintext / masked / ciphertext) from the access policy for this user.
+	// Blank means CRDP uses the policy's default format.
+	CRDPUsername string
+
+	// SignerProvider selects how audit records are signed:
+	//   "local" (default) -> in-process Ed25519 (the PQC-migration target)
+	//   "crdp"            -> a CipherTrust Manager signing policy via CRDP
+	SignerProvider    string
+	CRDPSigningPolicy string
 }
 
 // Load reads configuration from the environment.
@@ -31,6 +52,15 @@ func Load() Config {
 		FieldProvider: env("CRYPTO_FIELD_PROVIDER", "local"),
 		CRDPBaseURL:   env("CRDP_BASE_URL", "http://localhost:8090"),
 		CRDPPolicy:    env("CRDP_PROTECTION_POLICY", "skylattice-pii"),
+
+		CRDPCAFile:             env("CRDP_CA_FILE", ""),
+		CRDPClientCertFile:     env("CRDP_CLIENT_CERT_FILE", ""),
+		CRDPClientKeyFile:      env("CRDP_CLIENT_KEY_FILE", ""),
+		CRDPInsecureSkipVerify: env("CRDP_INSECURE_SKIP_VERIFY", "") == "true",
+		CRDPUsername:           env("CRDP_USERNAME", ""),
+
+		SignerProvider:    env("CRYPTO_SIGNER", "local"),
+		CRDPSigningPolicy: env("CRDP_SIGNING_POLICY", "skylattice-audit"),
 	}
 }
 

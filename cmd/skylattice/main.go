@@ -30,10 +30,17 @@ func main() {
 	defer st.Close()
 
 	suite, err := crypto.NewSuite(crypto.SuiteConfig{
-		FieldProvider: cfg.FieldProvider,
-		KeystoreDir:   cfg.KeystoreDir,
-		CRDPBaseURL:   cfg.CRDPBaseURL,
-		CRDPPolicy:    cfg.CRDPPolicy,
+		FieldProvider:          cfg.FieldProvider,
+		KeystoreDir:            cfg.KeystoreDir,
+		CRDPBaseURL:            cfg.CRDPBaseURL,
+		CRDPPolicy:             cfg.CRDPPolicy,
+		CRDPUsername:           cfg.CRDPUsername,
+		CRDPCAFile:             cfg.CRDPCAFile,
+		CRDPClientCertFile:     cfg.CRDPClientCertFile,
+		CRDPClientKeyFile:      cfg.CRDPClientKeyFile,
+		CRDPInsecureSkipVerify: cfg.CRDPInsecureSkipVerify,
+		SignerProvider:         cfg.SignerProvider,
+		CRDPSigningPolicy:      cfg.CRDPSigningPolicy,
 	})
 	if err != nil {
 		log.Fatalf("crypto: %v", err)

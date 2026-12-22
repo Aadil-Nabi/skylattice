@@ -15,7 +15,7 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
+  skybackend:
     build: .
     depends_on:
       db:
@@ -25,27 +25,55 @@ services:
       DATABASE_URL: "postgres://skylattice:skylattice@db:5432/skylattice?sslmode=disable"
       KEYSTORE_DIR: "/keystore"
       # Field encryption provider: "local" (in-process envelope) or "crdp".
-      CRYPTO_FIELD_PROVIDER: "local"
-      # Point these at your CRDP connector when you flip the provider to "crdp".
-      CRDP_BASE_URL: "http://crdp:8090"
+      CRYPTO_FIELD_PROVIDER: "crdp"
+      CRDP_BASE_URL: "https://crdp:8090"
       CRDP_PROTECTION_POLICY: "skylattice-pii"
+      # Sent on reveal. CRDP's access policy (AP1) decides the reveal format for
+      # this user. Set it to a user your AP1 grants PLAINTEXT reveal to.
+      CRDP_USERNAME: "crdpuser"
+      # Audit-record signing: "local" (Ed25519, the PQC-migration target) or
+      # "crdp" (a CipherTrust Manager signing policy). Create the signing policy
+      # in CM first, then flip this to "crdp".
+      CRYPTO_SIGNER: "local"
+      CRDP_SIGNING_POLICY: "skylattice-audit"
+      # mTLS to CRDP: trust CRDP's server cert, and present the app's client cert.
+      # These paths resolve inside the ./certs mount below.
+      CRDP_CA_FILE: "/certs/ca-chain.pem"
+      CRDP_CLIENT_CERT_FILE: "/certs/crdp-client-cert.pem"
+      CRDP_CLIENT_KEY_FILE: "/certs/crdp-client-cert-key.pem"
+      # CRDP_INSECURE_SKIP_VERIFY: "true"   # LOCAL DEBUG ONLY, never leave on
     ports:
       - "8080:8080"
     volumes:
       - keystore:/keystore
+      - ./certs:/certs:ro
 
   # --- Thales CRDP connector (add when you migrate the field provider) ---
   # Uncomment and set the image/env to your CRDP build, then set
   # CRYPTO_FIELD_PROVIDER=crdp on the api service above.
   #
-  # crdp:
-  #   image: thalesgroup/ciphertrust-restful-data-protection:latest
-  #   environment:
-  #     # CRDP registration token / CipherTrust Manager host, per your CRDP docs.
-  #     REGISTRATION_TOKEN: "..."
-  #     KEY_MANAGER_HOST: "your-ciphertrust-manager"
-  #   ports:
-  #     - "8090:8090"
+  crdp:
+    container_name: crdp
+    image: thalesciphertrust/ciphertrust-restful-data-protection:latest
+    ports:
+      - "8090:8090"
+    environment:
+      KEY_MANAGER_HOST: "192.168.238.149"
+      KEY_MANAGER_PORT: "443"
+      REGISTRATION_TOKEN: "${CRDP_REGISTRATION_TOKEN}"
+      SERVER_MODE: "tls-cert"
+      MINIMUM_TLS_VERSION: "tlsv1.3"
+      # PEM-formatted STRINGS (not file paths). Injected from your shell so the
+      # certs and the private key never sit in this committed file. Before
+      # `docker compose up`, export them from your ./certs PEM files, e.g. (PowerShell):
+      #   $env:CRDP_KEY_MANAGER_TRUSTED_CA = Get-Content -Raw .\certs\km-trusted-ca.pem
+      #   $env:CRDP_CERT_VALUE = Get-Content -Raw .\certs\crdp-server.chain.pem
+      #   $env:CRDP_KEY_VALUE  = Get-Content -Raw .\certs\crdp-server.key.pem
+      #   $env:CRDP_TRUSTED_CA = Get-Content -Raw .\certs\ca-chain.pem
+      KEY_MANAGER_TRUSTED_CA: "${CRDP_KEY_MANAGER_TRUSTED_CA}"
+      CERT_VALUE: "${CRDP_CERT_VALUE}"
+      KEY_VALUE: "${CRDP_KEY_VALUE}"
+      TRUSTED_CA: "${CRDP_TRUSTED_CA}"
 
 volumes:
   pgdata:

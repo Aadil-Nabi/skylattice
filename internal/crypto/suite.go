@@ -15,8 +15,17 @@ type Suite struct {
 type SuiteConfig struct {
 	FieldProvider string // "local" (default) or "crdp"
 	KeystoreDir   string
-	CRDPBaseURL   string
-	CRDPPolicy    string
+
+	CRDPBaseURL            string
+	CRDPPolicy             string
+	CRDPUsername           string
+	CRDPCAFile             string
+	CRDPClientCertFile     string
+	CRDPClientKeyFile      string
+	CRDPInsecureSkipVerify bool
+
+	SignerProvider    string // "local" (Ed25519) or "crdp"
+	CRDPSigningPolicy string
 }
 
 // NewSuite wires the providers named in the config. The classical KEK and signer
@@ -31,16 +40,45 @@ func NewSuite(cfg SuiteConfig) (*Suite, error) {
 	var field FieldProtector
 	switch cfg.FieldProvider {
 	case "crdp":
-		field = NewCRDPFieldProtector(cfg.CRDPBaseURL, cfg.CRDPPolicy)
+		field, err = NewCRDPFieldProtector(CRDPConfig{
+			BaseURL:            cfg.CRDPBaseURL,
+			Policy:             cfg.CRDPPolicy,
+			Username:           cfg.CRDPUsername,
+			CAFile:             cfg.CRDPCAFile,
+			ClientCertFile:     cfg.CRDPClientCertFile,
+			ClientKeyFile:      cfg.CRDPClientKeyFile,
+			InsecureSkipVerify: cfg.CRDPInsecureSkipVerify,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("crdp provider: %w", err)
+		}
 	case "local", "":
 		field = NewLocalFieldProtector(kw)
 	default:
 		return nil, fmt.Errorf("unknown CRYPTO_FIELD_PROVIDER %q (want 'local' or 'crdp')", cfg.FieldProvider)
 	}
 
-	signer, err := NewEd25519Signer(cfg.KeystoreDir)
-	if err != nil {
-		return nil, fmt.Errorf("signer: %w", err)
+	var signer Signer
+	switch cfg.SignerProvider {
+	case "crdp":
+		signer, err = NewCRDPSigner(CRDPSignerConfig{
+			BaseURL:            cfg.CRDPBaseURL,
+			SigningPolicy:      cfg.CRDPSigningPolicy,
+			CAFile:             cfg.CRDPCAFile,
+			ClientCertFile:     cfg.CRDPClientCertFile,
+			ClientKeyFile:      cfg.CRDPClientKeyFile,
+			InsecureSkipVerify: cfg.CRDPInsecureSkipVerify,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("crdp signer: %w", err)
+		}
+	case "local", "":
+		signer, err = NewEd25519Signer(cfg.KeystoreDir)
+		if err != nil {
+			return nil, fmt.Errorf("signer: %w", err)
+		}
+	default:
+		return nil, fmt.Errorf("unknown CRYPTO_SIGNER %q (want 'local' or 'crdp')", cfg.SignerProvider)
 	}
 
 	provider := cfg.FieldProvider
