@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: skylattice
+      POSTGRES_PASSWORD: skylattice
+      POSTGRES_DB: skylattice
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skylattice"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_URL: "postgres://skylattice:skylattice@db:5432/skylattice?sslmode=disable"
+      KEYSTORE_DIR: "/keystore"
+      # Field encryption provider: "local" (in-process envelope) or "crdp".
+      CRYPTO_FIELD_PROVIDER: "local"
+      # Point these at your CRDP connector when you flip the provider to "crdp".
+      CRDP_BASE_URL: "http://crdp:8090"
+      CRDP_PROTECTION_POLICY: "skylattice-pii"
+    ports:
+      - "8080:8080"
+    volumes:
+      - keystore:/keystore
+
+  # --- Thales CRDP connector (add when you migrate the field provider) ---
+  # Uncomment and set the image/env to your CRDP build, then set
+  # CRYPTO_FIELD_PROVIDER=crdp on the api service above.
+  #
+  # crdp:
+  #   image: thalesgroup/ciphertrust-restful-data-protection:latest
+  #   environment:
+  #     # CRDP registration token / CipherTrust Manager host, per your CRDP docs.
+  #     REGISTRATION_TOKEN: "..."
+  #     KEY_MANAGER_HOST: "your-ciphertrust-manager"
+  #   ports:
+  #     - "8090:8090"
+
+volumes:
+  pgdata:
+  keystore:

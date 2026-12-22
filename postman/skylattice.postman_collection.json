@@ -1,0 +1,96 @@
+{
+  "info": {
+    "name": "Skylattice",
+    "description": "PQC-assessment demo API. Create customers with PII and payment details, see them encrypted at rest, then inventory the crypto for quantum risk via /assessment/crypto-bom.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "customerId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "healthz", "request": { "method": "GET", "url": "{{baseUrl}}/healthz" } },
+        { "name": "readyz", "request": { "method": "GET", "url": "{{baseUrl}}/readyz" } }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "Create customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) { pm.collectionVariables.set('customerId', json.id); }",
+                  "pm.test('created', () => pm.response.code === 201);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aadil Nabi\",\n  \"email\": \"aadil@example.com\",\n  \"dob\": \"1990-05-21\",\n  \"phone\": \"+91 90000 00000\",\n  \"address\": \"Sector 62, Noida, India\"\n}"
+            }
+          }
+        },
+        { "name": "List customers", "request": { "method": "GET", "url": "{{baseUrl}}/v1/customers" } },
+        { "name": "Get customer", "request": { "method": "GET", "url": "{{baseUrl}}/v1/customers/{{customerId}}" } },
+        {
+          "name": "Update customer",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/v1/customers/{{customerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aadil Nabi\",\n  \"email\": \"aadil@example.com\",\n  \"dob\": \"1990-05-21\",\n  \"phone\": \"+91 98888 88888\",\n  \"address\": \"Bengaluru, India\"\n}"
+            }
+          }
+        },
+        { "name": "Delete customer", "request": { "method": "DELETE", "url": "{{baseUrl}}/v1/customers/{{customerId}}" } },
+        {
+          "name": "Raw (encrypted at rest) [teaching]",
+          "request": { "method": "GET", "url": "{{baseUrl}}/v1/debug/raw/{{customerId}}" }
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "item": [
+        {
+          "name": "Upsert payment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/v1/customers/{{customerId}}/payment",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cardholder\": \"Aadil Nabi\",\n  \"cardNumber\": \"4111 1111 1111 1234\",\n  \"expiry\": \"08/29\"\n}"
+            }
+          }
+        },
+        { "name": "Get payment (masked)", "request": { "method": "GET", "url": "{{baseUrl}}/v1/customers/{{customerId}}/payment" } },
+        { "name": "Get payment (reveal) [teaching]", "request": { "method": "GET", "url": "{{baseUrl}}/v1/customers/{{customerId}}/payment?reveal=true" } }
+      ]
+    },
+    {
+      "name": "Assessment",
+      "item": [
+        {
+          "name": "Crypto BOM (assess for PQC)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/v1/assessment/crypto-bom" }
+        }
+      ]
+    }
+  ]
+}

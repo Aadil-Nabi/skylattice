@@ -1,0 +1,13 @@
+# Dev keystore (contains the local KEK and signing private keys).
+.keystore/
+*.pem
+
+# Local env
+.env
+
+# Build output
+/skylattice
+/out
+
+# OS / editor
+.DS_Store
