@@ -8,8 +8,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/Aadil-Nabi/skylattice/internal/crypto"
-	"github.com/Aadil-Nabi/skylattice/internal/store"
+	"github.com/Aadil-Nabi/latticedroid/internal/crypto"
+	"github.com/Aadil-Nabi/latticedroid/internal/store"
 )
 
 // Handlers holds the dependencies every route needs.

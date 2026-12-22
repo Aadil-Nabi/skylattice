@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Skylattice",
+    "name": "LatticeDroid",
     "description": "PQC-assessment demo API. Create customers with PII and payment details, see them encrypted at rest, then inventory the crypto for quantum risk via /assessment/crypto-bom.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

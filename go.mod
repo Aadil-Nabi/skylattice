@@ -1,4 +1,4 @@
-module github.com/Aadil-Nabi/skylattice
+module github.com/Aadil-Nabi/latticedroid
 
 go 1.25
 

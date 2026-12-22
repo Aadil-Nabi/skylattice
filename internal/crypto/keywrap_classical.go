@@ -12,7 +12,7 @@ import (
 )
 
 // oaepLabel binds wrapped DEKs to this application (domain separation).
-var oaepLabel = []byte("skylattice-dek")
+var oaepLabel = []byte("latticedroid-dek")
 
 // rsaKeyWrapper is the CLASSICAL key-wrap seam: RSA-3072 OAEP wrapping the DEK.
 // It is quantum-vulnerable by design, so the assessment flags it and a later

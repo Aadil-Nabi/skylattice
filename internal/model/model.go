@@ -1,4 +1,4 @@
-// Package model holds the domain types Skylattice stores and serves.
+// Package model holds the domain types LatticeDroid stores and serves.
 package model
 
 import (

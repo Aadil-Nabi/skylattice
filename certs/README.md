@@ -9,7 +9,7 @@ your intermediate CA).
 | Cert | Type / EKU | CN | SAN (critical) |
 | --- | --- | --- | --- |
 | **A — CRDP server** | Server (`serverAuth`) | `crdp` | **`DNS:crdp`** + `DNS:localhost`, `IP:127.0.0.1` |
-| **B — Skylattice client** | Client (`clientAuth`) | `skylattice` | `DNS:skylattice` (optional) |
+| **B — LatticeDroid client** | Client (`clientAuth`) | `latticedroid` | `DNS:latticedroid` (optional) |
 
 > A's SAN **must** contain `DNS:crdp` — the app connects to `https://crdp:8090`.
 > A SAN mismatch is the most common mTLS failure.
@@ -22,8 +22,8 @@ your intermediate CA).
 | `crdp-server.key.pem` | Cert **A** private key (SECRET) | CRDP `KEY_VALUE` |
 | `ca-chain.pem` | Intermediate **+ root** CA | CRDP `TRUSTED_CA` *and* app `CRDP_CA_FILE` |
 | `km-trusted-ca.pem` | CA that signed CipherTrust Manager's web cert | CRDP `KEY_MANAGER_TRUSTED_CA` |
-| `skylattice-client.crt.pem` | Cert **B** leaf | app `CRDP_CLIENT_CERT_FILE` |
-| `skylattice-client.key.pem` | Cert **B** private key (SECRET) | app `CRDP_CLIENT_KEY_FILE` |
+| `latticedroid-client.crt.pem` | Cert **B** leaf | app `CRDP_CLIENT_CERT_FILE` |
+| `latticedroid-client.key.pem` | Cert **B** private key (SECRET) | app `CRDP_CLIENT_KEY_FILE` |
 
 `ca-chain.pem` is shared on purpose: the app uses it to trust CRDP's server cert
 (A), and CRDP uses the same chain to verify the app's client cert (B), because
@@ -32,7 +32,7 @@ both A and B are signed by your intermediate.
 ## Wiring
 
 - **App side** (reads files): paths are set in `docker-compose.yml` under
-  `skybackend` (`CRDP_CA_FILE`, `CRDP_CLIENT_CERT_FILE`, `CRDP_CLIENT_KEY_FILE`),
+  `backend` (`CRDP_CA_FILE`, `CRDP_CLIENT_CERT_FILE`, `CRDP_CLIENT_KEY_FILE`),
   resolved via the `./certs:/certs:ro` mount.
 - **CRDP side** (reads PEM *strings*, not paths): export the four values from
   these files in your shell before `docker compose up` (PowerShell):

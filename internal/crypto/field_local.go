@@ -26,7 +26,7 @@ func NewLocalFieldProtector(kw KeyWrapper) FieldProtector {
 	return &localField{kw: kw}
 }
 
-const localPrefix = "sl1:"
+const localPrefix = "ld1:"
 
 // envelope is the on-disk shape of one protected field.
 type envelope struct {

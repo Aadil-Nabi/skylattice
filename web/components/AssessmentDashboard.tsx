@@ -1,0 +1,118 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import type { CryptoBOM } from "@/lib/types";
+
+export function AssessmentDashboard() {
+  const [bom, setBom] = useState<CryptoBOM | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    api
+      .cryptoBOM()
+      .then((b) => {
+        setBom(b);
+        setError(null);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const ready = bom ? bom.summary.vulnerable === 0 : false;
+
+  return (
+    <main>
+      <p className="eyebrow">Post-quantum readiness</p>
+      <h1>Crypto assessment</h1>
+      <p className="lede">
+        A live cryptography bill of materials for the running service. Every crypto
+        use is rated for quantum risk. Flip a provider or migrate a seam and watch
+        this change.
+      </p>
+
+      {error && (
+        <div className="card" style={{ marginBottom: 20 }}>
+          <p className="error">Could not load assessment: {error}</p>
+          <p className="muted" style={{ fontSize: 13 }}>
+            Is the backend running? The console proxies to it via <code>/api</code>.
+          </p>
+          <button className="small" onClick={load} style={{ marginTop: 8 }}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {bom && (
+        <>
+          <div className={`verdict ${ready ? "safe" : "vuln"}`}>
+            <span className="icon">{ready ? "✓" : "✕"}</span>
+            <div>
+              <div className="t">{ready ? "PQC-ready" : "Not PQC-ready"}</div>
+              <div className="d">{bom.verdict}</div>
+            </div>
+          </div>
+
+          <div className="tiles">
+            <div className="tile">
+              <div className="k">Field provider</div>
+              <div className="v" style={{ fontSize: 22, textTransform: "uppercase" }}>
+                {bom.fieldProvider}
+              </div>
+            </div>
+            <div className="tile">
+              <div className="k">Components</div>
+              <div className="v">{bom.summary.total}</div>
+            </div>
+            <div className="tile">
+              <div className="k">Quantum-safe</div>
+              <div className="v">{bom.summary.safe}</div>
+            </div>
+            <div className="tile invert">
+              <div className="k">Vulnerable</div>
+              <div className="v">{bom.summary.vulnerable}</div>
+            </div>
+          </div>
+
+          <div className="section-head">
+            <p className="eyebrow">Components</p>
+            <button className="small" onClick={load} disabled={loading}>
+              {loading ? "Refreshing..." : "Refresh"}
+            </button>
+          </div>
+
+          <div className="components">
+            {bom.components.map((c, i) => {
+              const safe = c.quantumRisk === "safe";
+              return (
+                <div key={i} className={`component ${safe ? "safe" : "vuln"}`}>
+                  <span className="cnum">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <div className="cname">{c.name}</div>
+                    <div className="cpurpose">{c.purpose}</div>
+                    <div className="calgo">{c.algorithm}</div>
+                    {c.migrateTo && (
+                      <div className="cmigrate">&rarr; migrate to {c.migrateTo}</div>
+                    )}
+                  </div>
+                  <span className={`badge ${safe ? "safe" : "vuln"}`}>
+                    {safe ? "safe" : "vulnerable"}
+                  </span>
+                  {c.notes && <div className="cnotes">{c.notes}</div>}
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="muted" style={{ fontSize: 12, marginTop: 20 }}>
+            Generated {new Date(bom.generatedAt).toLocaleString()} &middot; {bom.service}
+          </p>
+        </>
+      )}
+    </main>
+  );
+}

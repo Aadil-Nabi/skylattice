@@ -1,4 +1,4 @@
--- Skylattice schema. Sensitive columns store ciphertext tokens (the *_enc
+-- LatticeDroid schema. Sensitive columns store ciphertext tokens (the *_enc
 -- columns), never plaintext. Run idempotently on startup.
 
 CREATE TABLE IF NOT EXISTS customers (

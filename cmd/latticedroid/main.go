@@ -1,4 +1,4 @@
-// Command skylattice runs the PQC-assessment demo API: a realistic customer
+// Command latticedroid runs the PQC-assessment demo API: a realistic customer
 // data service whose cryptography can be inventoried (assessed) and, seam by
 // seam, migrated to post-quantum.
 package main
@@ -12,10 +12,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Aadil-Nabi/skylattice/internal/config"
-	"github.com/Aadil-Nabi/skylattice/internal/crypto"
-	"github.com/Aadil-Nabi/skylattice/internal/httpapi"
-	"github.com/Aadil-Nabi/skylattice/internal/store"
+	"github.com/Aadil-Nabi/latticedroid/internal/config"
+	"github.com/Aadil-Nabi/latticedroid/internal/crypto"
+	"github.com/Aadil-Nabi/latticedroid/internal/httpapi"
+	"github.com/Aadil-Nabi/latticedroid/internal/store"
 )
 
 func main() {
@@ -47,7 +47,7 @@ func main() {
 	}
 
 	safe, vulnerable := suite.Summary()
-	log.Printf("skylattice starting | field provider=%s | crypto inventory: %d safe, %d quantum-vulnerable",
+	log.Printf("latticedroid starting | field provider=%s | crypto inventory: %d safe, %d quantum-vulnerable",
 		suite.Provider, safe, vulnerable)
 
 	router := httpapi.NewRouter(&httpapi.Handlers{Store: st, Suite: suite})

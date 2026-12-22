@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Aadil-Nabi/skylattice/internal/model"
+	"github.com/Aadil-Nabi/latticedroid/internal/model"
 )
 
 //go:embed schema.sql

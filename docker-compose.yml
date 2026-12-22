@@ -1,33 +1,35 @@
+name: latticedroid
+
 services:
   db:
     image: postgres:16
     environment:
-      POSTGRES_USER: skylattice
-      POSTGRES_PASSWORD: skylattice
-      POSTGRES_DB: skylattice
+      POSTGRES_USER: latticedroid
+      POSTGRES_PASSWORD: latticedroid
+      POSTGRES_DB: latticedroid
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U skylattice"]
+      test: ["CMD-SHELL", "pg_isready -U latticedroid"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  skybackend:
+  backend:
     build: .
     depends_on:
       db:
         condition: service_healthy
     environment:
       PORT: "8080"
-      DATABASE_URL: "postgres://skylattice:skylattice@db:5432/skylattice?sslmode=disable"
+      DATABASE_URL: "postgres://latticedroid:latticedroid@db:5432/latticedroid?sslmode=disable"
       KEYSTORE_DIR: "/keystore"
       # Field encryption provider: "local" (in-process envelope) or "crdp".
       CRYPTO_FIELD_PROVIDER: "crdp"
       CRDP_BASE_URL: "https://crdp:8090"
-      CRDP_PROTECTION_POLICY: "skylattice-pii"
+      CRDP_PROTECTION_POLICY: "latticedroid-pii"
       # Sent on reveal. CRDP's access policy (AP1) decides the reveal format for
       # this user. Set it to a user your AP1 grants PLAINTEXT reveal to.
       CRDP_USERNAME: "crdpuser"
@@ -35,7 +37,7 @@ services:
       # "crdp" (a CipherTrust Manager signing policy). Create the signing policy
       # in CM first, then flip this to "crdp".
       CRYPTO_SIGNER: "local"
-      CRDP_SIGNING_POLICY: "skylattice-audit"
+      CRDP_SIGNING_POLICY: "latticedroid-audit"
       # mTLS to CRDP: trust CRDP's server cert, and present the app's client cert.
       # These paths resolve inside the ./certs mount below.
       CRDP_CA_FILE: "/certs/ca-chain.pem"
@@ -47,6 +49,19 @@ services:
     volumes:
       - keystore:/keystore
       - ./certs:/certs:ro
+
+  # Next.js console. Build it first on the host (npm proxies through the corporate
+  # CA, the container cannot): cd web && npm install && npm run build.
+  # It proxies /api to backend at runtime, so the browser never touches CRDP.
+  web:
+    build: ./web
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: "http://backend:8080"
+      PORT: "3000"
+    ports:
+      - "3000:3000"
 
   # --- Thales CRDP connector (add when you migrate the field provider) ---
   # Uncomment and set the image/env to your CRDP build, then set

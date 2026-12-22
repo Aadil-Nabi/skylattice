@@ -9,8 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/Aadil-Nabi/skylattice/internal/model"
-	"github.com/Aadil-Nabi/skylattice/internal/store"
+	"github.com/Aadil-Nabi/latticedroid/internal/model"
+	"github.com/Aadil-Nabi/latticedroid/internal/store"
 )
 
 func (h *Handlers) createCustomer(c *gin.Context) {

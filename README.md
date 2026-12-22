@@ -1,4 +1,4 @@
-# Skylattice
+# LatticeDroid
 
 A deliberately realistic customer-data REST API, built to **teach post-quantum
 (PQC) assessment and migration**. It holds customer PII and payment details,
@@ -60,14 +60,14 @@ docker compose up --build
 
 The API is on `http://localhost:8080`. It runs with **no Thales dependency** by
 default (`CRYPTO_FIELD_PROVIDER=local`), so you can test everything in Postman
-immediately. Import `postman/skylattice.postman_collection.json`.
+immediately. Import `postman/latticedroid.postman_collection.json`.
 
 To run just the DB in Docker and the API with `go run` (nice for live demos):
 
 ```bash
 docker compose up -d db
 cp .env.example .env     # DATABASE_URL already points at localhost
-go run ./cmd/skylattice
+go run ./cmd/latticedroid
 ```
 
 ## Endpoints
@@ -109,7 +109,7 @@ flip to "PQC-ready".
 ## Switching to Thales CRDP
 
 1. Bring up your CRDP connector (see the commented `crdp` service in
-   `docker-compose.yml`) and create the `skylattice-pii` protection policy in
+   `docker-compose.yml`) and create the `latticedroid-pii` protection policy in
    CipherTrust Manager.
 2. Set `CRYPTO_FIELD_PROVIDER=crdp` (and `CRDP_BASE_URL` / `CRDP_PROTECTION_POLICY`).
 3. Re-fetch `/v1/assessment/crypto-bom`: field encryption now reports as CRDP,
@@ -119,8 +119,24 @@ flip to "PQC-ready".
 > protect/reveal contract. Confirm paths, field names, and auth against your CRDP
 > version and adjust if needed.
 
+## Frontend console (`web/`)
+
+A Next.js 16 console that consumes this API (never CRDP directly). Two screens:
+the **PQC assessment dashboard** (live `/assessment/crypto-bom`) and **Customers**
+(CRUD + the encrypted-at-rest ciphertext/plaintext comparison). The browser talks
+only to the `web` service, which proxies `/api` to `backend` at runtime.
+
+```bash
+# Build on the host (the corporate proxy blocks npm inside the container):
+cd web && npm install && npm run build
+# Then, from the project root, run the whole stack including the console:
+docker compose up --build        # console on http://localhost:3000
+
+# Or, for live-reload development against the running backend:
+cd web && npm run dev            # http://localhost:3000, proxies to :8080
+```
+
 ## Roadmap
 
-- **v1 (this):** app + classical crypto + local/CRDP field encryption + self-assessment.
+- **v1 (this):** app + classical crypto + local/CRDP field encryption + self-assessment + Next.js console.
 - **v2:** PQC providers (hybrid ML-KEM key wrap, ML-DSA signatures) + hybrid TLS demo.
-- **later:** a UI service sharing this backend.

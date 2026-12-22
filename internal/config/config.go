@@ -1,4 +1,4 @@
-// Package config loads Skylattice settings from the environment, with
+// Package config loads LatticeDroid settings from the environment, with
 // sensible defaults so the service runs out of the box for local teaching.
 package config
 
@@ -46,12 +46,12 @@ type Config struct {
 func Load() Config {
 	return Config{
 		Port:        env("PORT", "8080"),
-		DatabaseURL: env("DATABASE_URL", "postgres://skylattice:skylattice@localhost:5432/skylattice?sslmode=disable"),
+		DatabaseURL: env("DATABASE_URL", "postgres://latticedroid:latticedroid@localhost:5432/latticedroid?sslmode=disable"),
 		KeystoreDir: env("KEYSTORE_DIR", "./.keystore"),
 
 		FieldProvider: env("CRYPTO_FIELD_PROVIDER", "local"),
 		CRDPBaseURL:   env("CRDP_BASE_URL", "http://localhost:8090"),
-		CRDPPolicy:    env("CRDP_PROTECTION_POLICY", "skylattice-pii"),
+		CRDPPolicy:    env("CRDP_PROTECTION_POLICY", "latticedroid-pii"),
 
 		CRDPCAFile:             env("CRDP_CA_FILE", ""),
 		CRDPClientCertFile:     env("CRDP_CLIENT_CERT_FILE", ""),
@@ -60,7 +60,7 @@ func Load() Config {
 		CRDPUsername:           env("CRDP_USERNAME", ""),
 
 		SignerProvider:    env("CRYPTO_SIGNER", "local"),
-		CRDPSigningPolicy: env("CRDP_SIGNING_POLICY", "skylattice-audit"),
+		CRDPSigningPolicy: env("CRDP_SIGNING_POLICY", "latticedroid-audit"),
 	}
 }
 

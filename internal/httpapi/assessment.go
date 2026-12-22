@@ -22,7 +22,7 @@ func (h *Handlers) cryptoBOM(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"service":       "skylattice",
+		"service":       "latticedroid",
 		"generatedAt":   time.Now().UTC().Format(time.RFC3339),
 		"fieldProvider": h.Suite.Provider,
 		"summary": gin.H{

@@ -1,4 +1,4 @@
-// Package crypto is the teaching heart of Skylattice.
+// Package crypto is the teaching heart of LatticeDroid.
 //
 // Every cryptographic operation in the service goes through one of the small
 // interfaces below. That gives us two things at once:
