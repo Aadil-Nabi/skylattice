@@ -5,6 +5,9 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -17,6 +20,39 @@ import (
 	"github.com/Aadil-Nabi/latticedroid/internal/httpapi"
 	"github.com/Aadil-Nabi/latticedroid/internal/store"
 )
+
+// buildTLSConfig returns a TLS 1.3 config when a server cert+key are set, and
+// enforces mutual TLS when a client CA is also set. Returns nil for plain HTTP.
+//
+// The key exchange is pinned to classical X25519 for v1. v2 flips this to
+// post-quantum by prepending tls.X25519MLKEM768 to CurvePreferences.
+func buildTLSConfig(cfg config.Config) (*tls.Config, error) {
+	if cfg.TLSCertFile == "" || cfg.TLSKeyFile == "" {
+		return nil, nil
+	}
+	cert, err := tls.LoadX509KeyPair(cfg.TLSCertFile, cfg.TLSKeyFile)
+	if err != nil {
+		return nil, fmt.Errorf("server cert/key: %w", err)
+	}
+	c := &tls.Config{
+		MinVersion:       tls.VersionTLS13,
+		Certificates:     []tls.Certificate{cert},
+		CurvePreferences: []tls.CurveID{tls.X25519}, // v1: classical only
+	}
+	if cfg.TLSClientCAFile != "" {
+		pem, err := os.ReadFile(cfg.TLSClientCAFile)
+		if err != nil {
+			return nil, fmt.Errorf("client CA: %w", err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("client CA %q: no certificates parsed", cfg.TLSClientCAFile)
+		}
+		c.ClientCAs = pool
+		c.ClientAuth = tls.RequireAndVerifyClientCert
+	}
+	return c, nil
+}
 
 func main() {
 	cfg := config.Load()
@@ -52,14 +88,28 @@ func main() {
 
 	router := httpapi.NewRouter(&httpapi.Handlers{Store: st, Suite: suite})
 
+	tlsCfg, err := buildTLSConfig(cfg)
+	if err != nil {
+		log.Fatalf("tls: %v", err)
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
 		Handler:           router,
 		ReadHeaderTimeout: 10 * time.Second,
+		TLSConfig:         tlsCfg,
 	}
 
 	go func() {
-		log.Printf("listening on :%s", cfg.Port)
+		if tlsCfg != nil {
+			mtls := tlsCfg.ClientAuth == tls.RequireAndVerifyClientCert
+			log.Printf("listening on :%s (HTTPS, TLS 1.3, mTLS=%t)", cfg.Port, mtls)
+			if err := srv.ListenAndServeTLS("", ""); err != nil && err != http.ErrServerClosed {
+				log.Fatalf("server: %v", err)
+			}
+			return
+		}
+		log.Printf("listening on :%s (HTTP)", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server: %v", err)
 		}

@@ -9,6 +9,13 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 
+	// TLS for the backend's own API. When cert + key are set, the server runs
+	// HTTPS (TLS 1.3); when the client CA is also set, it enforces mTLS. All unset
+	// => plain HTTP (dev convenience).
+	TLSCertFile     string
+	TLSKeyFile      string
+	TLSClientCAFile string
+
 	// KeystoreDir is where the dev KEK and signing key are persisted. In a real
 	// deployment these keys live in an HSM or CipherTrust Manager, not on disk.
 	KeystoreDir string
@@ -48,6 +55,10 @@ func Load() Config {
 		Port:        env("PORT", "8080"),
 		DatabaseURL: env("DATABASE_URL", "postgres://latticedroid:latticedroid@localhost:5432/latticedroid?sslmode=disable"),
 		KeystoreDir: env("KEYSTORE_DIR", "./.keystore"),
+
+		TLSCertFile:     env("TLS_CERT_FILE", ""),
+		TLSKeyFile:      env("TLS_KEY_FILE", ""),
+		TLSClientCAFile: env("TLS_CLIENT_CA_FILE", ""),
 
 		FieldProvider: env("CRYPTO_FIELD_PROVIDER", "local"),
 		CRDPBaseURL:   env("CRDP_BASE_URL", "http://localhost:8090"),

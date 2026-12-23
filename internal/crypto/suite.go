@@ -99,12 +99,12 @@ func (s *Suite) Inventory() []Component {
 	// Transport is a crypto use too, even though the Go runtime owns it.
 	out = append(out, Component{
 		Name:      "TLS transport",
-		Purpose:   "Protects API data in transit",
-		Algorithm: "TLS 1.3 key exchange (X25519; hybrid X25519MLKEM768 available on Go 1.24+)",
+		Purpose:   "Encrypts and mutually authenticates service traffic (web <-> backend, backend <-> CRDP)",
+		Algorithm: "TLS 1.3, mutual TLS, X25519 key exchange (classical)",
 		Family:    Asymmetric,
 		Quantum:   RiskVulnerable,
-		MigrateTo: "Hybrid ML-KEM in TLS 1.3",
-		Notes:     "Key exchange moves first in a PQC migration. On Go 1.24+ the runtime can already negotiate hybrid ML-KEM when TLS is enabled.",
+		MigrateTo: "Hybrid X25519 + ML-KEM-768 in TLS 1.3",
+		Notes:     "Transport is encrypted and mutually authenticated. The key exchange is still classical X25519; the PQC migration adds hybrid ML-KEM (Go 1.24+).",
 	})
 	return out
 }
