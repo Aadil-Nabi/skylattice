@@ -31,6 +31,8 @@ services:
       TLS_CERT_FILE: "/certs/LatticeDroid-Backend-Server-Cert.pem"
       TLS_KEY_FILE: "/certs/LatticeDroid-Backend-Server-Cert-key.pem"
       TLS_CLIENT_CA_FILE: "/certs/ca-chain.pem"
+      # v2 PQC: flip to "true" to negotiate hybrid X25519+ML-KEM-768 in TLS.
+      TLS_PQC_HYBRID: "false"
       # Field encryption provider: "local" (in-process envelope) or "crdp".
       CRYPTO_FIELD_PROVIDER: "crdp"
       CRDP_BASE_URL: "https://crdp:8090"
@@ -38,11 +40,13 @@ services:
       # Sent on reveal. CRDP's access policy (AP1) decides the reveal format for
       # this user. Set it to a user your AP1 grants PLAINTEXT reveal to.
       CRDP_USERNAME: "crdpuser"
-      # Audit-record signing: "local" (Ed25519, the PQC-migration target) or
-      # "crdp" (a CipherTrust Manager signing policy). Create the signing policy
-      # in CM first, then flip this to "crdp".
+      # Audit-record signing: "local" (Ed25519), "crdp" (CipherTrust signing
+      # policy), or "mldsa" (v2 post-quantum ML-DSA-65).
       CRYPTO_SIGNER: "local"
       CRDP_SIGNING_POLICY: "latticedroid-audit"
+      # Envelope KEK (local field provider only): "classical" (RSA-OAEP) or
+      # "hybrid" (v2 post-quantum X25519 + ML-KEM-768).
+      CRYPTO_KEYWRAP: "classical"
       # mTLS to CRDP: trust CRDP's server cert, and present the app's client cert.
       # These paths resolve inside the ./certs mount below.
       CRDP_CA_FILE: "/certs/ca-chain.pem"

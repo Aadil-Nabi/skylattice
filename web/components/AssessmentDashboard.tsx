@@ -23,7 +23,14 @@ export function AssessmentDashboard() {
 
   useEffect(load, [load]);
 
-  const ready = bom ? bom.summary.vulnerable === 0 : false;
+  const fullyReady = bom ? bom.summary.vulnerable === 0 : false;
+  const appVuln = bom ? bom.summary.appVulnerable ?? bom.summary.vulnerable : 1;
+  const ready = appVuln === 0; // app-controlled seams migrated (PKI may still be pending)
+  const title = fullyReady
+    ? "PQC-ready"
+    : ready
+      ? "Application PQC-ready"
+      : "Not PQC-ready";
 
   return (
     <main>
@@ -52,7 +59,7 @@ export function AssessmentDashboard() {
           <div className={`verdict ${ready ? "safe" : "vuln"}`}>
             <span className="icon">{ready ? "✓" : "✕"}</span>
             <div>
-              <div className="t">{ready ? "PQC-ready" : "Not PQC-ready"}</div>
+              <div className="t">{title}</div>
               <div className="d">{bom.verdict}</div>
             </div>
           </div>

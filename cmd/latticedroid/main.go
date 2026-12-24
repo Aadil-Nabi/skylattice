@@ -34,10 +34,16 @@ func buildTLSConfig(cfg config.Config) (*tls.Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("server cert/key: %w", err)
 	}
+	// v1: classical X25519 only. v2: offer hybrid X25519+ML-KEM-768 first, with
+	// classical X25519 as fallback for clients that cannot do PQC yet.
+	curves := []tls.CurveID{tls.X25519}
+	if cfg.TLSPQCHybrid {
+		curves = []tls.CurveID{tls.X25519MLKEM768, tls.X25519}
+	}
 	c := &tls.Config{
 		MinVersion:       tls.VersionTLS13,
 		Certificates:     []tls.Certificate{cert},
-		CurvePreferences: []tls.CurveID{tls.X25519}, // v1: classical only
+		CurvePreferences: curves,
 	}
 	if cfg.TLSClientCAFile != "" {
 		pem, err := os.ReadFile(cfg.TLSClientCAFile)
@@ -77,8 +83,10 @@ func main() {
 		CRDPInsecureSkipVerify: cfg.CRDPInsecureSkipVerify,
 		SignerProvider:         cfg.SignerProvider,
 		CRDPSigningPolicy:      cfg.CRDPSigningPolicy,
+		KeyWrapProvider:        cfg.KeyWrapProvider,
 		TLSCertFile:            cfg.TLSCertFile,
 		TLSClientCAFile:        cfg.TLSClientCAFile,
+		TLSPQCHybrid:           cfg.TLSPQCHybrid,
 	})
 	if err != nil {
 		log.Fatalf("crypto: %v", err)

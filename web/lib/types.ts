@@ -67,7 +67,13 @@ export interface CryptoBOM {
   service: string;
   generatedAt: string;
   fieldProvider: string;
-  summary: { total: number; safe: number; vulnerable: number };
+  summary: {
+    total: number;
+    safe: number;
+    vulnerable: number;
+    appVulnerable?: number;
+    pkiPending?: number;
+  };
   verdict: string;
   components: CryptoComponent[];
   legend: { safe: string; vulnerable: string };

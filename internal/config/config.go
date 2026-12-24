@@ -16,6 +16,10 @@ type Config struct {
 	TLSKeyFile      string
 	TLSClientCAFile string
 
+	// v2 PQC: when true, the TLS key exchange offers hybrid X25519 + ML-KEM-768
+	// (classical stays as fallback). The whole v1->v2 flip is this one toggle.
+	TLSPQCHybrid bool
+
 	// KeystoreDir is where the dev KEK and signing key are persisted. In a real
 	// deployment these keys live in an HSM or CipherTrust Manager, not on disk.
 	KeystoreDir string
@@ -47,6 +51,10 @@ type Config struct {
 	//   "crdp"            -> a CipherTrust Manager signing policy via CRDP
 	SignerProvider    string
 	CRDPSigningPolicy string
+
+	// KeyWrapProvider: "classical" (RSA-OAEP) or "hybrid" (X25519 + ML-KEM-768).
+	// Only used by the local envelope field provider.
+	KeyWrapProvider string
 }
 
 // Load reads configuration from the environment.
@@ -59,6 +67,7 @@ func Load() Config {
 		TLSCertFile:     env("TLS_CERT_FILE", ""),
 		TLSKeyFile:      env("TLS_KEY_FILE", ""),
 		TLSClientCAFile: env("TLS_CLIENT_CA_FILE", ""),
+		TLSPQCHybrid:    env("TLS_PQC_HYBRID", "") == "true",
 
 		FieldProvider: env("CRYPTO_FIELD_PROVIDER", "local"),
 		CRDPBaseURL:   env("CRDP_BASE_URL", "http://localhost:8090"),
@@ -72,6 +81,8 @@ func Load() Config {
 
 		SignerProvider:    env("CRYPTO_SIGNER", "local"),
 		CRDPSigningPolicy: env("CRDP_SIGNING_POLICY", "latticedroid-audit"),
+
+		KeyWrapProvider: env("CRYPTO_KEYWRAP", "classical"),
 	}
 }
 
