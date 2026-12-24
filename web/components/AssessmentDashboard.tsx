@@ -8,6 +8,8 @@ export function AssessmentDashboard() {
   const [bom, setBom] = useState<CryptoBOM | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [openBadge, setOpenBadge] = useState<number | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -22,6 +24,28 @@ export function AssessmentDashboard() {
   }, []);
 
   useEffect(load, [load]);
+
+  const pqc = bom?.pqcMode ?? false;
+
+  const switchMode = (target: boolean) => {
+    if (busy || target === pqc) return;
+    setBusy(true);
+    api
+      .setMode(target)
+      .then(() => load())
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+
+  const resetData = () => {
+    if (busy) return;
+    setBusy(true);
+    api
+      .reset()
+      .then(() => load())
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
 
   const fullyReady = bom ? bom.summary.vulnerable === 0 : false;
   const appVuln = bom ? bom.summary.appVulnerable ?? bom.summary.vulnerable : 1;
@@ -62,6 +86,32 @@ export function AssessmentDashboard() {
               <div className="t">{title}</div>
               <div className="d">{bom.verdict}</div>
             </div>
+          </div>
+
+          <div className="controls">
+            <span className="controls-label">Migration</span>
+            <div className="seg" role="group" aria-label="Crypto mode">
+              <button
+                className={!pqc ? "active" : ""}
+                onClick={() => switchMode(false)}
+                disabled={busy}
+                aria-pressed={!pqc}
+              >
+                Classical
+              </button>
+              <button
+                className={pqc ? "active" : ""}
+                onClick={() => switchMode(true)}
+                disabled={busy}
+                aria-pressed={pqc}
+              >
+                Post-quantum
+              </button>
+            </div>
+            <button className="small" onClick={resetData} disabled={busy}>
+              Reset data
+            </button>
+            {busy && <span className="muted" style={{ fontSize: 12 }}>working…</span>}
           </div>
 
           <div className="tiles">
@@ -106,9 +156,24 @@ export function AssessmentDashboard() {
                       <div className="cmigrate">&rarr; migrate to {c.migrateTo}</div>
                     )}
                   </div>
-                  <span className={`badge ${safe ? "safe" : "vuln"}`}>
+                  <button
+                    type="button"
+                    className={`badge ${safe ? "safe" : "vuln"}`}
+                    onClick={() => setOpenBadge(openBadge === i ? null : i)}
+                    aria-expanded={openBadge === i}
+                    title="What does this rating mean?"
+                  >
                     {safe ? "safe" : "vulnerable"}
-                  </span>
+                    <span className="badge-caret" aria-hidden>{openBadge === i ? " ×" : " ?"}</span>
+                  </button>
+                  {openBadge === i && (
+                    <div className="badge-info">
+                      <span className="bi-label">
+                        {safe ? "Why it's quantum-safe" : "Why it's quantum-vulnerable"}
+                      </span>
+                      {bom.legend[c.quantumRisk]}
+                    </div>
+                  )}
                   {c.notes && <div className="cnotes">{c.notes}</div>}
                 </div>
               );

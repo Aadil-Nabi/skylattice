@@ -1,16 +1,80 @@
 package crypto
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 // Suite is the active set of crypto providers the service runs with. It is the
 // one place the rest of the app reaches for cryptography, and the one place the
-// assessment reads from.
+// assessment reads from. The migratable seams (signer, local KEK, TLS curve) can
+// be switched between classical and post-quantum at runtime via SetMode, which
+// is what the console's Classical/PQC toggle drives.
 type Suite struct {
-	Field     FieldProtector
-	Signer    Signer
-	Provider  string // which field provider is active ("local" or "crdp")
-	certs     *certInventory
-	tlsHybrid bool // TLS key exchange is hybrid ML-KEM (v2)
+	mu          sync.RWMutex
+	Field       FieldProtector
+	Signer      Signer
+	Provider    string // which field provider is active ("local" or "crdp")
+	certs       *certInventory
+	tlsHybrid   bool // TLS key exchange is hybrid ML-KEM (v2)
+	pqcMode     bool
+	keystoreDir string
+}
+
+// SetMode switches the migratable seams between classical and post-quantum at
+// runtime: the audit signer (Ed25519 <-> ML-DSA-65), the local envelope KEK
+// (RSA <-> hybrid X25519+ML-KEM, only when the field provider is "local"), and
+// the TLS curve flag. Field encryption via CRDP is unchanged (AES is already
+// quantum-safe), so with the CRDP provider the toggle never touches stored data.
+func (s *Suite) SetMode(pqc bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var (
+		signer Signer
+		err    error
+	)
+	if pqc {
+		signer, err = NewMLDSASigner(s.keystoreDir)
+	} else {
+		signer, err = NewEd25519Signer(s.keystoreDir)
+	}
+	if err != nil {
+		return fmt.Errorf("signer: %w", err)
+	}
+
+	if s.Provider == "local" {
+		var kw KeyWrapper
+		if pqc {
+			kw, err = NewHybridKeyWrapper(s.keystoreDir)
+		} else {
+			kw, err = NewRSAKeyWrapper(s.keystoreDir)
+		}
+		if err != nil {
+			return fmt.Errorf("key wrapper: %w", err)
+		}
+		s.Field = NewLocalFieldProtector(kw)
+	}
+
+	s.Signer = signer
+	s.tlsHybrid = pqc
+	s.pqcMode = pqc
+	return nil
+}
+
+// PQCMode reports whether the migratable seams are currently post-quantum.
+func (s *Suite) PQCMode() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.pqcMode
+}
+
+// TLSHybrid reports whether TLS should negotiate hybrid ML-KEM (read per
+// connection by the server's GetConfigForClient).
+func (s *Suite) TLSHybrid() bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.tlsHybrid
 }
 
 // SuiteConfig selects which providers to build.
@@ -117,7 +181,15 @@ func NewSuite(cfg SuiteConfig) (*Suite, error) {
 		{label: "CA chain", path: cfg.TLSClientCAFile},
 	}}
 
-	return &Suite{Field: field, Signer: signer, Provider: provider, certs: certs, tlsHybrid: cfg.TLSPQCHybrid}, nil
+	return &Suite{
+		Field:       field,
+		Signer:      signer,
+		Provider:    provider,
+		certs:       certs,
+		tlsHybrid:   cfg.TLSPQCHybrid,
+		pqcMode:     cfg.TLSPQCHybrid,
+		keystoreDir: cfg.KeystoreDir,
+	}, nil
 }
 
 // Inventory enumerates every cryptographic use in the RUNNING service and rates
@@ -125,24 +197,26 @@ func NewSuite(cfg SuiteConfig) (*Suite, error) {
 // and it changes with the active configuration, so flipping providers on camera
 // visibly changes the assessment.
 func (s *Suite) Inventory() []Component {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	out := make([]Component, 0, 8)
 	out = append(out, s.Field.Describe()...)
 	out = append(out, s.Signer.Describe()...)
 	// Transport is a crypto use too, even though the Go runtime owns it.
 	tlsComp := Component{
-		Name:    "TLS transport",
-		Purpose: "Encrypts and mutually authenticates service traffic (web <-> backend, backend <-> CRDP)",
+		Name:    "TLS key exchange",
+		Purpose: "Establishes the shared session secret for service traffic (web <-> backend, backend <-> CRDP). This is confidentiality, not authentication.",
 		Family:  Asymmetric,
 	}
 	if s.tlsHybrid {
-		tlsComp.Algorithm = "TLS 1.3, mutual TLS, hybrid X25519 + ML-KEM-768 key exchange"
+		tlsComp.Algorithm = "TLS 1.3 hybrid X25519 + ML-KEM-768"
 		tlsComp.Quantum = RiskSafe
-		tlsComp.Notes = "Key exchange is hybrid: classical X25519 combined with post-quantum ML-KEM-768. Harvest-now-decrypt-later is defeated for data in transit."
+		tlsComp.Notes = "This rates the KEY EXCHANGE only: the ephemeral key agreement that protects data in transit. It is hybrid (classical X25519 combined with post-quantum ML-KEM-768), so harvest-now-decrypt-later is defeated. The RSA certificate that AUTHENTICATES the handshake is a separate signature, rated below under PKI certificates."
 	} else {
-		tlsComp.Algorithm = "TLS 1.3, mutual TLS, X25519 key exchange (classical)"
+		tlsComp.Algorithm = "TLS 1.3 X25519 (classical)"
 		tlsComp.Quantum = RiskVulnerable
-		tlsComp.MigrateTo = "Hybrid X25519 + ML-KEM-768 in TLS 1.3"
-		tlsComp.Notes = "Transport is encrypted and mutually authenticated. The key exchange is still classical X25519; the PQC migration adds hybrid ML-KEM (Go 1.24+)."
+		tlsComp.MigrateTo = "Hybrid X25519 + ML-KEM-768"
+		tlsComp.Notes = "This rates the KEY EXCHANGE only: the ephemeral key agreement that protects data in transit. It is classical X25519 and exposed to harvest-now-decrypt-later. (The RSA certificate that AUTHENTICATES the handshake is a separate signature, rated below under PKI certificates.)"
 	}
 	out = append(out, tlsComp)
 

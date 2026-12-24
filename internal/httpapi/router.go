@@ -39,6 +39,8 @@ func NewRouter(h *Handlers) *gin.Engine {
 
 		// Teaching routes.
 		v1.GET("/assessment/crypto-bom", h.cryptoBOM)
+		v1.POST("/assessment/mode", h.setMode)
+		v1.POST("/assessment/reset", h.resetData)
 		v1.GET("/debug/raw/:id", h.rawCustomer)
 	}
 	return r

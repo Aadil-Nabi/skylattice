@@ -102,6 +102,21 @@ func main() {
 	if err != nil {
 		log.Fatalf("tls: %v", err)
 	}
+	// Pick the TLS key-exchange curves per connection from the live PQC mode, so
+	// the console's toggle affects real handshakes without a restart.
+	if tlsCfg != nil {
+		base := tlsCfg
+		base.GetConfigForClient = func(*tls.ClientHelloInfo) (*tls.Config, error) {
+			c := base.Clone()
+			c.GetConfigForClient = nil
+			if suite.TLSHybrid() {
+				c.CurvePreferences = []tls.CurveID{tls.X25519MLKEM768, tls.X25519}
+			} else {
+				c.CurvePreferences = []tls.CurveID{tls.X25519}
+			}
+			return c, nil
+		}
+	}
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,

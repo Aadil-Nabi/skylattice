@@ -50,4 +50,10 @@ export const api = {
     req<Payment>(`/v1/customers/${id}/payment`, { method: "POST", body: JSON.stringify(body) }),
 
   cryptoBOM: () => req<CryptoBOM>("/v1/assessment/crypto-bom"),
+  setMode: (pqc: boolean) =>
+    req<{ pqcMode: boolean }>("/v1/assessment/mode", {
+      method: "POST",
+      body: JSON.stringify({ pqc }),
+    }),
+  reset: () => req<{ status: string }>("/v1/assessment/reset", { method: "POST" }),
 };

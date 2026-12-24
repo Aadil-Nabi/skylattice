@@ -42,6 +42,7 @@ func (h *Handlers) cryptoBOM(c *gin.Context) {
 		"service":       "latticedroid",
 		"generatedAt":   time.Now().UTC().Format(time.RFC3339),
 		"fieldProvider": h.Suite.Provider,
+		"pqcMode":       h.Suite.PQCMode(),
 		"summary": gin.H{
 			"total":         safe + vulnerable,
 			"safe":          safe,
@@ -52,10 +53,37 @@ func (h *Handlers) cryptoBOM(c *gin.Context) {
 		"verdict":    verdict,
 		"components": components,
 		"legend": gin.H{
-			"safe":       "Symmetric/hash primitives (e.g. AES-256). Grover only halves strength. No migration needed.",
-			"vulnerable": "Asymmetric primitives (RSA, ECDH, ECDSA, Ed25519). Broken by Shor. These ARE the migration.",
+			"safe":       "No migration needed. Either a symmetric/hash primitive (AES-256, SHA-2), which Grover only weakens, or a post-quantum algorithm (ML-KEM, ML-DSA), which resists Shor.",
+			"vulnerable": "A classical asymmetric primitive (RSA, ECDH, ECDSA, Ed25519) that Shor breaks. Replace it with a post-quantum equivalent.",
 		},
 	})
+}
+
+// setMode switches the migratable seams between classical and post-quantum at
+// runtime (what the console's Classical/PQC toggle calls).
+func (h *Handlers) setMode(c *gin.Context) {
+	var body struct {
+		PQC bool `json:"pqc"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := h.Suite.SetMode(body.PQC); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"pqcMode": h.Suite.PQCMode()})
+}
+
+// resetData clears demo data (customers, payments, audit), handy after a
+// key-wrap change re-keys new records.
+func (h *Handlers) resetData(c *gin.Context) {
+	if err := h.Store.Reset(c.Request.Context()); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "reset"})
 }
 
 func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }

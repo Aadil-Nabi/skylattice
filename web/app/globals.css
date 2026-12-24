@@ -287,6 +287,37 @@ h1 {
   border: 1.5px solid var(--muted);
   color: var(--muted);
 }
+.badge {
+  cursor: pointer;
+}
+.badge.safe:hover,
+.badge.vuln:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.badge-caret {
+  opacity: 0.55;
+  font-weight: 700;
+  margin-left: 2px;
+}
+.badge-info {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink);
+  background: var(--panel-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.badge-info .bi-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
 
 /* --- tables --- */
 .panel {
@@ -466,6 +497,45 @@ input::placeholder {
   font-size: 12px;
   word-break: break-all;
   margin-top: 3px;
+}
+
+/* --- mode toggle --- */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 44px;
+  flex-wrap: wrap;
+}
+.controls-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.seg {
+  display: inline-flex;
+  border: 1.5px solid var(--ink);
+}
+.seg button {
+  border: none;
+  border-right: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 9px 18px;
+}
+.seg button:last-child {
+  border-right: none;
+}
+.seg button:hover {
+  background: var(--faint);
+  color: var(--ink);
+}
+.seg button.active,
+.seg button.active:hover {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 @media (max-width: 760px) {

@@ -67,6 +67,7 @@ export interface CryptoBOM {
   service: string;
   generatedAt: string;
   fieldProvider: string;
+  pqcMode?: boolean;
   summary: {
     total: number;
     safe: number;

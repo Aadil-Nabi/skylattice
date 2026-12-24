@@ -44,6 +44,13 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 // Ping checks database connectivity (used by /readyz).
 func (s *Store) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
 
+// Reset clears all demo data. Used by the console's Reset button, mainly so a
+// key-wrap change (which re-keys new records) starts from a clean slate.
+func (s *Store) Reset(ctx context.Context) error {
+	_, err := s.pool.Exec(ctx, `TRUNCATE customers, payments, audit_log RESTART IDENTITY CASCADE`)
+	return err
+}
+
 // Close releases the pool.
 func (s *Store) Close() { s.pool.Close() }
 

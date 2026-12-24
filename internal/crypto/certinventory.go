@@ -50,7 +50,7 @@ func (c *certInventory) Describe() []Component {
 
 		comp := Component{
 			Name:    "PKI certificate: " + r.label,
-			Purpose: "X.509 identity used for TLS / mutual TLS",
+			Purpose: "Authenticates the TLS / mutual-TLS handshake (a signature). It proves identity; it does NOT perform the key exchange.",
 			Family:  Asymmetric,
 		}
 		if isPQCSignature(sigAlg) {
@@ -61,7 +61,7 @@ func (c *certInventory) Describe() []Component {
 			comp.Algorithm = fmt.Sprintf("%s (%s key)", sigAlg, keyAlg)
 			comp.Quantum = RiskVulnerable
 			comp.MigrateTo = "ML-DSA certificate (e.g. ML-DSA-65)"
-			comp.Notes = fmt.Sprintf("Subject %q, signed with %s over a %s key. Classical PKI: this certificate must be reissued with a post-quantum signature once your CA supports ML-DSA.", cert.Subject.CommonName, sigAlg, keyAlg)
+			comp.Notes = fmt.Sprintf("Subject %q, signed with %s over a %s key. This signature AUTHENTICATES the handshake; it is not part of the key exchange. Classical PKI: reissue with a post-quantum (ML-DSA) signature once your CA supports it. Lower urgency than key exchange, because a signature cannot be harvested and forged later - this is the slow half of the migration.", cert.Subject.CommonName, sigAlg, keyAlg)
 		}
 		out = append(out, comp)
 	}
