@@ -61,6 +61,9 @@ export interface CryptoComponent {
   quantumRisk: QuantumRisk;
   migrateTo?: string;
   notes?: string;
+  codeLang?: string;
+  codeBefore?: string;
+  codeAfter?: string;
 }
 
 export interface CryptoBOM {

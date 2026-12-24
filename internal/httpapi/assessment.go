@@ -62,14 +62,22 @@ func (h *Handlers) cryptoBOM(c *gin.Context) {
 // setMode switches the migratable seams between classical and post-quantum at
 // runtime (what the console's Classical/PQC toggle calls).
 func (h *Handlers) setMode(c *gin.Context) {
-	var body struct {
-		PQC bool `json:"pqc"`
+	// Accept either ?pqc=true|false (handy from a shell) or a JSON body {"pqc":...}
+	// (used by the console). The query param wins when present.
+	var pqc bool
+	if q := c.Query("pqc"); q != "" {
+		pqc = q == "true"
+	} else {
+		var body struct {
+			PQC bool `json:"pqc"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		pqc = body.PQC
 	}
-	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	if err := h.Suite.SetMode(body.PQC); err != nil {
+	if err := h.Suite.SetMode(pqc); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

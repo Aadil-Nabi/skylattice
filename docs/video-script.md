@@ -16,11 +16,10 @@ leave the symmetric layer alone. The payoff is the dashboard flipping from red
 ## Pre-flight checklist (do this BEFORE recording)
 
 - [ ] Stack up and healthy: `docker compose up -d` (with `. .\set-crdp-certs.ps1` if using CRDP), confirm the health dot is green.
-- [ ] Start in the **classical "before"** state: dashboard verdict shows **Not PQC-ready**, 5 vulnerable. (Backend default is classical; if not, click **Classical**.)
+- [ ] **Reset to a clean "before" state in one command:** `.\demo-reset.ps1` (sets classical mode + clears data). Dashboard should then read **Not PQC-ready**, 0 customers. Re-run this between takes.
 - [ ] Two windows arranged: **browser** on `https://localhost:3000` and a **terminal**.
 - [ ] Browser cert warning pre-cleared (install `root-ca.pem` once, or accept the warning off-camera).
 - [ ] **SECRETS OFF SCREEN — non-negotiable.** Never show: `.env`, the CRDP registration token, the PowerShell `Get-Content` of any key, or `cat` of a `*-key.pem` / `*.seed`. Keep the compose file scrolled away from the token lines if you open it.
-- [ ] Clean data: click **Reset data** so the demo starts empty.
 - [ ] Have these two terminal commands ready to paste:
   - `openssl s_client -connect localhost:8080 </dev/null 2>/dev/null | grep "Negotiated TLS1.3 group"`
   - `curl -sk https://localhost:3000/api/v1/debug/raw/<id> | jq` (optional; the UI shows this too)
@@ -66,6 +65,11 @@ leave the symmetric layer alone. The payoff is the dashboard flipping from red
 - **Screen:** Point at **TLS key exchange**, **Integrity signatures (Ed25519)**, and the three **PKI certificate** rows, all VULNERABLE. Click a red **VULNERABLE** badge to reveal the Shor legend.
 - **Say:** "Now the at-risk list. The TLS key exchange, the signatures on our audit records, and the certificates, all asymmetric, all broken by Shor. Notice something: the app read its own certificates and flagged them. It's honest about itself."
 
+**Shot 7b — Show the actual code (click the badge)**
+- **Screen:** On **Integrity signatures** (or **TLS key exchange**), the clicked badge now reveals a **Before / After code diff** (classical panel on the left, inverted post-quantum panel on the right). It's still showing "Before" since we're classical, but both halves are visible.
+- **Say:** "And this is the part I like: the app shows you the real code. Here's the classical signing call today, Ed25519. And here's what it becomes, ML-DSA, straight from the Go standard library. The whole migration for this seam is that one call. Keep that in mind, because in a minute we're going to flip it."
+- *(Note: the code diff appears on the three migratable seams — TLS key exchange, integrity signatures, and, in `local` field mode, the KEK key-wrap.)*
+
 **Shot 8 — The reframe**
 - **Screen:** Hold on the summary: 2 safe, 5 vulnerable.
 - **Say:** "So the hard part of a post-quantum migration was never the mathematics. It's this inventory. Knowing what you have. Most real apps have their crypto scattered everywhere, and the first job is simply finding it. Once you can see it, the migration is bounded: it's this short list of asymmetric things."
@@ -82,6 +86,10 @@ leave the symmetric layer alone. The payoff is the dashboard flipping from red
 **Shot 10 — The flip (money shot #2 — this is your thumbnail)**
 - **Screen:** The dashboard reloads: verdict → ✓ **Application PQC-ready**, vulnerable tile drops 5 → 3, the TLS / key-wrap / signatures rows turn green.
 - **Say:** "One click. The key exchange is now hybrid X25519 plus ML-KEM-768. The signatures are now ML-DSA. And look what we did NOT touch: AES and hashing stayed exactly where they were. The migration was bounded to the asymmetric layer, exactly as predicted."
+
+**Shot 10b — The code is now the 'After' (click a green badge)**
+- **Screen:** Click the now-green **Integrity signatures** badge again. The same Before/After diff is there, but point out that the running code is now the right-hand ("After") version.
+- **Say:** "Same code panel as before, except this is live now. The signer the running app is using is the post-quantum one on the right. We didn't fake the dashboard; the backend actually swapped the implementation behind the interface. That's crypto-agility: the change is a configuration flip, not a rewrite."
 
 **Shot 11 — Prove it on the wire (money shot #3)**
 - **Screen:** Terminal. Run:

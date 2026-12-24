@@ -172,6 +172,22 @@ export function AssessmentDashboard() {
                         {safe ? "Why it's quantum-safe" : "Why it's quantum-vulnerable"}
                       </span>
                       {bom.legend[c.quantumRisk]}
+                      {c.codeBefore && c.codeAfter && (
+                        <div className="codediff">
+                          <div className="codecol before">
+                            <h5>Before · classical</h5>
+                            <pre>
+                              <code>{c.codeBefore}</code>
+                            </pre>
+                          </div>
+                          <div className="codecol after">
+                            <h5>After · post-quantum</h5>
+                            <pre>
+                              <code>{c.codeAfter}</code>
+                            </pre>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                   {c.notes && <div className="cnotes">{c.notes}</div>}

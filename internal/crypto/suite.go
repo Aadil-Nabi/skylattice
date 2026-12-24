@@ -236,6 +236,7 @@ func (s *Suite) Inventory() []Component {
 		Notes:     "Symmetric-strength primitive. Grover gives only a quadratic speedup, so SHA-256 keeps ~128-bit collision resistance. Safe; move to SHA-384 for extra margin on very long-lived data.",
 	})
 
+	attachCode(out)
 	return out
 }
 

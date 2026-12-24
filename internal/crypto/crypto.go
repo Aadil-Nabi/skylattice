@@ -41,6 +41,12 @@ type Component struct {
 	Quantum   QuantumRisk `json:"quantumRisk"`
 	MigrateTo string      `json:"migrateTo,omitempty"`
 	Notes     string      `json:"notes,omitempty"`
+
+	// Real backend code showing the classical -> PQC migration for this seam.
+	// Only set for the migratable seams (TLS key exchange, key-wrap, signatures).
+	CodeLang   string `json:"codeLang,omitempty"`
+	CodeBefore string `json:"codeBefore,omitempty"`
+	CodeAfter  string `json:"codeAfter,omitempty"`
 }
 
 // Describer lets each provider report what it is, so the running service can
