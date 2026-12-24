@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { HealthDot } from "@/components/HealthDot";
@@ -14,10 +15,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className="shell">
           <header className="topbar">
-            <span className="brand">
-              LatticeDroid<span className="dot">.</span>
+            <Link href="/" className="brand" aria-label="LatticeDroid — home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo/Latticedroid.png" alt="LatticeDroid" className="brand-logo" />
               <span className="sub">PQC console</span>
-            </span>
+            </Link>
             <Nav />
             <span className="spacer" />
             <HealthDot />

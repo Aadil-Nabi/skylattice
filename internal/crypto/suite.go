@@ -9,6 +9,7 @@ type Suite struct {
 	Field    FieldProtector
 	Signer   Signer
 	Provider string // which field provider is active ("local" or "crdp")
+	certs    *certInventory
 }
 
 // SuiteConfig selects which providers to build.
@@ -26,6 +27,10 @@ type SuiteConfig struct {
 
 	SignerProvider    string // "local" (Ed25519) or "crdp"
 	CRDPSigningPolicy string
+
+	// Certificate files to inventory for the PKI assessment.
+	TLSCertFile     string
+	TLSClientCAFile string
 }
 
 // NewSuite wires the providers named in the config. The classical KEK and signer
@@ -85,7 +90,14 @@ func NewSuite(cfg SuiteConfig) (*Suite, error) {
 	if provider == "" {
 		provider = "local"
 	}
-	return &Suite{Field: field, Signer: signer, Provider: provider}, nil
+
+	certs := &certInventory{refs: []certRef{
+		{label: "backend TLS server cert", path: cfg.TLSCertFile},
+		{label: "app client cert (to CRDP)", path: cfg.CRDPClientCertFile},
+		{label: "CA chain", path: cfg.TLSClientCAFile},
+	}}
+
+	return &Suite{Field: field, Signer: signer, Provider: provider, certs: certs}, nil
 }
 
 // Inventory enumerates every cryptographic use in the RUNNING service and rates
@@ -106,6 +118,23 @@ func (s *Suite) Inventory() []Component {
 		MigrateTo: "Hybrid X25519 + ML-KEM-768 in TLS 1.3",
 		Notes:     "Transport is encrypted and mutually authenticated. The key exchange is still classical X25519; the PQC migration adds hybrid ML-KEM (Go 1.24+).",
 	})
+
+	// PKI: the actual certificates this service presents and trusts.
+	if s.certs != nil {
+		out = append(out, s.certs.Describe()...)
+	}
+
+	// Hashing: a quantum-safe primitive, shown so the inventory is complete and
+	// teaches what you do NOT migrate.
+	out = append(out, Component{
+		Name:      "Hashing",
+		Purpose:   "Message digests in envelope encryption, audit payloads, and TLS",
+		Algorithm: "SHA-256",
+		Family:    Hash,
+		Quantum:   RiskSafe,
+		Notes:     "Symmetric-strength primitive. Grover gives only a quadratic speedup, so SHA-256 keeps ~128-bit collision resistance. Safe; move to SHA-384 for extra margin on very long-lived data.",
+	})
+
 	return out
 }
 

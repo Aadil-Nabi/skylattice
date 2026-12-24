@@ -77,6 +77,8 @@ func main() {
 		CRDPInsecureSkipVerify: cfg.CRDPInsecureSkipVerify,
 		SignerProvider:         cfg.SignerProvider,
 		CRDPSigningPolicy:      cfg.CRDPSigningPolicy,
+		TLSCertFile:            cfg.TLSCertFile,
+		TLSClientCAFile:        cfg.TLSClientCAFile,
 	})
 	if err != nil {
 		log.Fatalf("crypto: %v", err)
