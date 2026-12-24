@@ -1,9 +1,8 @@
 module github.com/Aadil-Nabi/latticedroid
 
-go 1.25.0
+go 1.27.5
 
 require (
-	github.com/cloudflare/circl v1.6.5
 	github.com/gin-gonic/gin v1.10.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.7.1

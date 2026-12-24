@@ -1,7 +1,7 @@
 # --- build stage ---
 # Go 1.24+ brings crypto/mlkem into the standard library and negotiates hybrid
 # X25519MLKEM768 in TLS by default, which this app's PQC migration lesson builds on.
-FROM golang:1.25 AS build
+FROM golang:1.27.5 AS build
 WORKDIR /src
 
 # Dependencies are vendored (see /vendor), so the build needs NO network. This
